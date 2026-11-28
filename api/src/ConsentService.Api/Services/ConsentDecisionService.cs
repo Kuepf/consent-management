@@ -55,18 +55,10 @@ public sealed class ConsentDecisionService(IConsentStore consents, IDomainConfig
             return false;
         }
 
-        // Merge with what we already have so a partial update doesn't wipe the visitor's other choices.
-        var existing = await consents.FindAsync(domainId, visitorId, ct);
-        var categories = existing is null
-            ? new Dictionary<ConsentCategory, bool>()
-            : new Dictionary<ConsentCategory, bool>(existing.Categories);
-
-        foreach (var (category, granted) in choices)
-        {
-            categories[category] = granted;
-        }
-
-        categories[ConsentCategory.Necessary] = true;
+        // A save replaces the selection; omitted optional categories are withdrawn.
+        var categories = Enum.GetValues<ConsentCategory>().ToDictionary(
+            category => category,
+            category => category == ConsentCategory.Necessary || choices.GetValueOrDefault(category));
 
         await consents.UpsertAsync(new ConsentRecord
         {

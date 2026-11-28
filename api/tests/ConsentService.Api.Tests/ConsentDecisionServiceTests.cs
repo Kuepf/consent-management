@@ -86,4 +86,66 @@ public class ConsentDecisionServiceTests
 
         Assert.False((await service.DecideAsync(Domain, "visitor"))!.Categories[ConsentCategory.Marketing]);
     }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, true, true)]
+    [InlineData(false, false, true)]
+    public async Task Saved_choices_replace_previous_grants_and_survive_a_new_service_instance(
+        bool preferences, bool statistics, bool marketing)
+    {
+        var store = new InMemoryConsentStore([Record("visitor")]);
+        var clock = new FakeClock(new DateTimeOffset(2026, 11, 29, 12, 0, 0, TimeSpan.Zero));
+        var service = new ConsentDecisionService(store, new InMemoryDomainConfigs(), clock);
+
+        Assert.True(await service.SaveAsync(Domain, "visitor", new Dictionary<ConsentCategory, bool>
+        {
+            [ConsentCategory.Necessary] = false,
+            [ConsentCategory.Preferences] = preferences,
+            [ConsentCategory.Statistics] = statistics,
+            [ConsentCategory.Marketing] = marketing,
+        }));
+
+        var reloadedService = new ConsentDecisionService(store, new InMemoryDomainConfigs(), clock);
+        var decision = Assert.IsType<ConsentDecision>(await reloadedService.DecideAsync(Domain, "visitor"));
+        Assert.False(decision.ShowBanner);
+        Assert.True(decision.Categories[ConsentCategory.Necessary]);
+        Assert.Equal(preferences, decision.Categories[ConsentCategory.Preferences]);
+        Assert.Equal(statistics, decision.Categories[ConsentCategory.Statistics]);
+        Assert.Equal(marketing, decision.Categories[ConsentCategory.Marketing]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Omitted_categories_default_to_false_for_new_and_existing_visitors(bool existingVisitor)
+    {
+        var service = existingVisitor ? CreateService(Record("visitor")) : CreateService();
+
+        Assert.True(await service.SaveAsync(Domain, "visitor",
+            new Dictionary<ConsentCategory, bool> { [ConsentCategory.Statistics] = true }));
+
+        var decision = Assert.IsType<ConsentDecision>(await service.DecideAsync(Domain, "visitor"));
+        Assert.True(decision.Categories[ConsentCategory.Necessary]);
+        Assert.False(decision.Categories[ConsentCategory.Preferences]);
+        Assert.True(decision.Categories[ConsentCategory.Statistics]);
+        Assert.False(decision.Categories[ConsentCategory.Marketing]);
+    }
+
+    [Fact]
+    public async Task Empty_selection_withdraws_all_optional_consent()
+    {
+        var service = CreateService(Record("visitor"));
+
+        Assert.True(await service.SaveAsync(Domain, "visitor", new Dictionary<ConsentCategory, bool>()));
+
+        var decision = Assert.IsType<ConsentDecision>(await service.DecideAsync(Domain, "visitor"));
+        Assert.False(decision.ShowBanner);
+        Assert.True(decision.Categories[ConsentCategory.Necessary]);
+        Assert.False(decision.Categories[ConsentCategory.Preferences]);
+        Assert.False(decision.Categories[ConsentCategory.Statistics]);
+        Assert.False(decision.Categories[ConsentCategory.Marketing]);
+    }
 }
