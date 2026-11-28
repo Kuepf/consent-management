@@ -24,7 +24,8 @@ public class ConsentDecisionServiceTests
     };
 
     private static ConsentDecisionService CreateService(params ConsentRecord[] records) =>
-        new(new InMemoryConsentStore(records), new InMemoryDomainConfigs());
+        new(new InMemoryConsentStore(records), new InMemoryDomainConfigs(),
+            new FakeClock(new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero)));
 
     [Fact]
     public async Task Unknown_domain_returns_null()

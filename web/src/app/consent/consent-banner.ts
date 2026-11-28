@@ -16,15 +16,22 @@ export class ConsentBanner {
 
   protected readonly visible = this.store.selectSignal(selectShowBanner);
   protected readonly saving = this.store.selectSignal(selectSaving);
-  private readonly reason = this.store.selectSignal(selectBannerReason);
+  protected readonly reason = this.store.selectSignal(selectBannerReason);
   private readonly decision = this.store.selectSignal(selectDecision);
 
   protected readonly categories = OPTIONAL_CATEGORIES;
   protected readonly choices = signal<ConsentChoices>(allSetTo(false));
 
-  protected readonly heading = computed(() =>
-    this.reason() === 'policy-changed' ? 'Our cookie policy has changed' : 'We use cookies',
-  );
+  protected readonly heading = computed(() => {
+    switch (this.reason()) {
+      case 'policy-changed':
+        return 'Our cookie policy has changed';
+      case 'consent-expired':
+        return 'Please renew your cookie consent';
+      default:
+        return 'We use cookies';
+    }
+  });
 
   constructor() {
     // Start the toggles from whatever the visitor chose last time.
