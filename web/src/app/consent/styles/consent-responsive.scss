@@ -1,0 +1,55 @@
+// Responsive layout stays scoped to the banner, alongside its panel and control styles.
+@media (max-width: 1024px) {
+  :host {
+    --consent-padding-block: 1.5rem;
+    --consent-padding-inline: 1.5rem;
+  }
+
+  .banner__categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .category { padding: 1rem; }
+  .category__name { font-size: 0.875rem; }
+  .category__description { font-size: 0.8125rem; }
+  .banner__footer { gap: 0.75rem; margin-block-start: 1rem; padding-block-start: 1rem; }
+  .banner__actions { inline-size: 100%; }
+  .button { min-inline-size: 0; font-size: 0.875rem; }
+}
+
+@media (max-width: 600px) {
+  :host {
+    --consent-radius: 1.25rem;
+    --consent-padding-block: 1.25rem;
+    --consent-padding-inline: 1rem;
+    --consent-bottom-gap: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .banner__badge { display: none; }
+  .banner__icon { flex-basis: 2.5rem; block-size: 2.5rem; border-radius: 0.8rem; }
+  .banner__identity { gap: 0.75rem; }
+  .banner__eyebrow { font-size: 0.625rem; letter-spacing: 0.1em; }
+  .banner__description { margin-block: 0.875rem 1rem; }
+  .banner__categories { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .category { min-block-size: 5.25rem; padding: 0.75rem 0.875rem; }
+  .category__description { margin-block-start: 0.25rem; }
+  .banner__footer { margin-block-start: 0.75rem; padding-block-start: 0.875rem; }
+  .banner__hint { font-size: 0.75rem; }
+  .button { padding-inline: 0.375rem; font-size: 0.8125rem; }
+}
+
+@media (max-width: 359px) {
+  .banner__actions { grid-template-columns: minmax(0, 1fr); }
+  .button { font-size: 0.875rem; }
+}
+
+@media (max-height: 500px) {
+  :host {
+    --consent-padding-block: 0.875rem;
+    --consent-bottom-gap: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .banner__hint { display: none; }
+  .banner__footer { margin-block-start: 0.5rem; padding-block-start: 0.75rem; }
+}
+
+@media (max-height: 500px) and (min-width: 520px) {
+  .banner__categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
