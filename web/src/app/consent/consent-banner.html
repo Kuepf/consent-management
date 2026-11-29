@@ -17,7 +17,6 @@
               <h2 id="banner-heading">{{ heading() }}</h2>
             </div>
           </div>
-          <span class="banner__badge"><span aria-hidden="true"></span>Cookie preferences</span>
         </header>
 
         <p id="banner-description" class="banner__description">
@@ -30,7 +29,9 @@
           </p>
         }
 
-        <div class="banner__categories" role="group" aria-label="Cookie categories">
+        <details class="preferences-disclosure">
+          <summary class="preferences-disclosure__summary">Cookie preferences</summary>
+          <div class="banner__categories" role="group" aria-label="Cookie categories">
           @for (category of categories; track category.id) {
             <label class="category" [class.category--necessary]="category.id === 'necessary'">
               <span class="category__copy">
@@ -57,7 +58,8 @@
               </span>
             </label>
           }
-        </div>
+          </div>
+        </details>
 
         @if (error()) {
           <p class="banner__error" role="alert">{{ error() }}</p>

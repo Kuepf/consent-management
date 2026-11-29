@@ -11,6 +11,7 @@ import { selectBannerReason, selectDecision, selectError, selectSaving, selectSh
     './consent-banner.scss',
     './styles/consent-frame.scss',
     './styles/consent-categories.scss',
+    './styles/consent-preferences.scss',
     './styles/consent-responsive.scss',
   ],
 })
