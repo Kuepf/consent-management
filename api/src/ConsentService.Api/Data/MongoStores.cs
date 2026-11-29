@@ -11,7 +11,8 @@ public sealed class MongoConsentStore(IMongoDatabase database) : IConsentStore
     public async Task<ConsentRecord?> FindAsync(string domainId, string visitorId, CancellationToken ct = default)
     {
         var id = ConsentDocument.IdFor(domainId, visitorId);
-        var document = await _consents.Find(d => d.Id == id).FirstOrDefaultAsync(ct);
+        var document = await _consents.Find(d => d.Id == id && d.DomainId == domainId && d.VisitorId == visitorId)
+            .FirstOrDefaultAsync(ct);
         return document?.ToRecord();
     }
 
@@ -25,7 +26,9 @@ public sealed class MongoConsentStore(IMongoDatabase database) : IConsentStore
     public Task UpsertAsync(ConsentRecord record, CancellationToken ct = default)
     {
         var document = ConsentDocument.From(record);
-        return _consents.ReplaceOneAsync(d => d.Id == document.Id, document, new ReplaceOptions { IsUpsert = true }, ct);
+        return _consents.ReplaceOneAsync(
+            d => d.Id == document.Id && d.DomainId == record.DomainId && d.VisitorId == record.VisitorId,
+            document, new ReplaceOptions { IsUpsert = true }, ct);
     }
 }
 
@@ -71,7 +74,10 @@ internal sealed class ConsentDocument
     {
         DomainId = DomainId,
         VisitorId = VisitorId,
-        Categories = Categories.ToDictionary(c => Enum.Parse<ConsentCategory>(c.Key, ignoreCase: true), c => c.Value),
+        // Ignore unknown stored fields; missing optional choices remain denied.
+        Categories = Enum.GetValues<ConsentCategory>().ToDictionary(category => category,
+            category => Categories.Any(choice => choice.Value
+                && string.Equals(choice.Key, category.ToString(), StringComparison.OrdinalIgnoreCase))),
         PolicyVersion = PolicyVersion,
         RecordedAt = RecordedAt is { } recordedAt ? new DateTimeOffset(recordedAt, TimeSpan.Zero) : null,
         Source = Source,

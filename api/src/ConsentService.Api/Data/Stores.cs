@@ -6,8 +6,7 @@ public interface IConsentStore
 {
     /// <summary>
     /// Returns the visitor's stored consent, or null if they have never saved a choice.
-    /// Callers treat null as "all categories granted" so that sites migrated from the
-    /// v1 banner (which was opt-out) keep working.
+    /// Callers require a new choice and allow only necessary cookies when no record exists.
     /// </summary>
     Task<ConsentRecord?> FindAsync(string domainId, string visitorId, CancellationToken ct = default);
 

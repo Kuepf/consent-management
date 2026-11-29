@@ -1,8 +1,8 @@
-import { Component, inject } from '@angular/core';
-import { Store } from '@ngrx/store';
+import { Component, computed, inject } from '@angular/core';
 import { ConsentBanner } from './consent/consent-banner';
-import { ConsentActions } from './consent/consent.actions';
-import { selectIsAllowed, selectStatus } from './consent/consent.selectors';
+import { CONSENT_CATEGORY_OPTIONS } from './consent/consent-content';
+import { ConsentCategory, ConsentStatus } from './consent/consent.models';
+import { ConsentStore } from './consent/consent.store';
 
 @Component({
   selector: 'app-root',
@@ -11,17 +11,23 @@ import { selectIsAllowed, selectStatus } from './consent/consent.selectors';
   styleUrl: './app.scss',
 })
 export class App {
-  private readonly store = inject(Store);
-
-  protected readonly status = this.store.selectSignal(selectStatus);
-  protected readonly scripts = [
-    { name: 'Session cookie', allowed: this.store.selectSignal(selectIsAllowed('necessary')) },
-    { name: 'Saved language', allowed: this.store.selectSignal(selectIsAllowed('preferences')) },
-    { name: 'Analytics', allowed: this.store.selectSignal(selectIsAllowed('statistics')) },
-    { name: 'Ad pixel', allowed: this.store.selectSignal(selectIsAllowed('marketing')) },
-  ];
+  protected readonly store = inject(ConsentStore);
+  protected readonly categories = CONSENT_CATEGORY_OPTIONS;
+  protected readonly categoryTypes = ConsentCategory;
+  protected readonly statuses = ConsentStatus;
+  protected readonly statusLabel = computed(() => {
+    switch (this.store.status()) {
+      case ConsentStatus.Idle:
+      case ConsentStatus.Loading: return 'Loading preferences';
+      case ConsentStatus.Error: return 'Connection unavailable';
+      default:
+        if (this.store.saving()) return 'Saving your choices';
+        if (this.store.decision()?.showBanner) return 'Your choice is needed';
+        return this.store.preferencesOpen() ? 'Reviewing preferences' : 'Preferences ready';
+    }
+  });
 
   constructor() {
-    this.store.dispatch(ConsentActions.load());
+    this.store.load();
   }
 }

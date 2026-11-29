@@ -1,11 +1,61 @@
-<main>
-  <h1>Demo Shop</h1>
-  <p>Which scripts this page is allowed to load ({{ status() }}):</p>
-  <ul>
-    @for (script of scripts; track script.name) {
-      <li>{{ script.allowed() ? '✅' : '⛔' }} {{ script.name }}</li>
-    }
-  </ul>
+<main class="privacy-page" [attr.aria-busy]="store.status() === statuses.Loading">
+  <header class="page-header">
+    <a class="brand" href="/" aria-label="Demo Shop home"><span class="brand__icon" aria-hidden="true"></span>Demo Shop</a>
+    <span class="page-header__label">Privacy center</span>
+  </header>
+
+  <section class="intro" aria-labelledby="privacy-heading">
+    <p class="eyebrow">Made for your peace of mind</p>
+    <h1 id="privacy-heading">Your privacy,<br><span>at a glance.</span></h1>
+    <p class="intro__description">A clear view of your cookie choices. See what is allowed for your visit, and change your preferences whenever you like.</p>
+  </section>
+
+  @if (store.status() === statuses.Error) {
+    <div class="load-error" role="alert">
+      <div><strong>We couldn’t load your preferences.</strong><p>{{ store.error() }}</p></div>
+      <button class="manage-button" type="button" (click)="store.load()">Try again</button>
+    </div>
+  }
+
+  <section class="preferences" aria-labelledby="preferences-heading">
+    <div class="preferences__header">
+      <div>
+        <p class="eyebrow">Your current settings</p>
+        <h2 id="preferences-heading">Cookie preferences</h2>
+        <p class="preference-status" role="status" aria-live="polite">{{ statusLabel() }}</p>
+      </div>
+      <div class="enabled-count" aria-label="Allowed cookie categories">
+        <strong>{{ store.enabledCount() }}<span> / {{ categories.length }}</span></strong>
+        <span>categories allowed</span>
+      </div>
+    </div>
+
+    <div class="preference-grid">
+      @for (category of categories; track category.id; let index = $index) {
+        <article class="preference-card" [class.preference-card--allowed]="store.categories()[category.id]">
+          <div class="preference-card__top">
+            <span class="category-number" aria-hidden="true">0{{ index + 1 }}</span>
+            <span class="category-status" [class.category-status--allowed]="store.categories()[category.id]">
+              <span aria-hidden="true"></span>
+              {{ category.id === categoryTypes.Necessary ? 'Always on' : store.categories()[category.id] ? 'Allowed' : 'Blocked' }}
+            </span>
+          </div>
+          <h3>{{ category.label }}</h3>
+          <p>{{ category.description }}</p>
+        </article>
+      }
+    </div>
+
+    <footer class="preferences__footer">
+      <p>Your choices stay in your control.<br><span>Only necessary cookies are allowed until you make a choice.</span></p>
+      <button class="manage-button" type="button" (click)="store.openPreferences()"
+        [disabled]="store.status() !== statuses.Loaded || store.showBanner() || store.saving()">
+        {{ store.showBanner() ? 'Preferences are open' : 'Manage preferences' }}
+      </button>
+    </footer>
+  </section>
+
+  <p class="page-note">We’ll ask you to review your choices when consent needs renewing or our cookie policy changes.</p>
 </main>
 
 <app-consent-banner />

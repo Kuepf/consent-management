@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using ConsentService.Api.Common;
 using ConsentService.Api.Data;
 using ConsentService.Api.Services;
+using Microsoft.Extensions.Options;
 using MongoDB.Bson.Serialization.Conventions;
 using MongoDB.Driver;
 
@@ -12,7 +13,7 @@ public static class JsonDefaults
 {
     public static JsonSerializerOptions Configure(JsonSerializerOptions options)
     {
-        options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.KebabCaseLower));
+        options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false));
         options.DictionaryKeyPolicy = JsonNamingPolicy.CamelCase;
         return options;
     }
@@ -24,11 +25,15 @@ public static class ServiceRegistration
     {
         MongoConventions.EnsureRegistered();
 
-        services.AddSingleton<IMongoDatabase>(sp =>
-        {
-            var config = sp.GetRequiredService<IConfiguration>();
-            return new MongoClient(config["Mongo:ConnectionString"]).GetDatabase(config["Mongo:Database"]);
-        });
+        services.AddOptions<MongoOptions>()
+            .BindConfiguration(MongoOptions.SectionName)
+            .Validate(options => !string.IsNullOrWhiteSpace(options.ConnectionString), "Mongo:ConnectionString is required.")
+            .Validate(options => !string.IsNullOrWhiteSpace(options.Database), "Mongo:Database is required.")
+            .ValidateOnStart();
+        services.AddSingleton<IMongoClient>(sp =>
+            new MongoClient(sp.GetRequiredService<IOptions<MongoOptions>>().Value.ConnectionString));
+        services.AddSingleton<IMongoDatabase>(sp => sp.GetRequiredService<IMongoClient>()
+            .GetDatabase(sp.GetRequiredService<IOptions<MongoOptions>>().Value.Database));
 
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IDomainConfigs, MongoDomainConfigs>();

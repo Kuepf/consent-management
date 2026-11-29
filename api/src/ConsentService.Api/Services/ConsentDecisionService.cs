@@ -6,19 +6,21 @@ namespace ConsentService.Api.Services;
 
 public sealed class ConsentDecisionService(IConsentStore consents, IDomainConfigs domains, IClock clock)
 {
-    /// <summary>We can put this into env variable to easily change it without changing actual codebase.</summary>
     private const int ConsentValidityMonths = 12;
 
     /// <summary>Works out whether to show the banner and which categories are allowed. Null if the domain is unknown.</summary>
     public async Task<ConsentDecision?> DecideAsync(string domainId, string visitorId, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         var domain = await domains.FindAsync(domainId, ct);
+        ct.ThrowIfCancellationRequested();
         if (domain is null)
         {
             return null;
         }
 
         var record = await consents.FindAsync(domainId, visitorId, ct);
+        ct.ThrowIfCancellationRequested();
         if (record is null)
         {
             return ConsentDecision.NecessaryOnly(BannerReason.NoConsent);
@@ -35,10 +37,7 @@ public sealed class ConsentDecisionService(IConsentStore consents, IDomainConfig
             return ConsentDecision.NecessaryOnly(BannerReason.ConsentExpired);
         }
 
-        var categories = new Dictionary<ConsentCategory, bool>(record.Categories)
-        {
-            [ConsentCategory.Necessary] = true,
-        };
+        var categories = Normalize(record.Categories);
         return new ConsentDecision(false, BannerReason.None, categories);
     }
 
@@ -49,16 +48,21 @@ public sealed class ConsentDecisionService(IConsentStore consents, IDomainConfig
         IReadOnlyDictionary<ConsentCategory, bool> choices,
         CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(choices);
+        if (choices.Keys.Any(category => !Enum.IsDefined(category)))
+        {
+            throw new ArgumentException("Unknown consent category.", nameof(choices));
+        }
+        ct.ThrowIfCancellationRequested();
         var domain = await domains.FindAsync(domainId, ct);
+        ct.ThrowIfCancellationRequested();
         if (domain is null)
         {
             return false;
         }
 
         // A save replaces the selection; omitted optional categories are withdrawn.
-        var categories = Enum.GetValues<ConsentCategory>().ToDictionary(
-            category => category,
-            category => category == ConsentCategory.Necessary || choices.GetValueOrDefault(category));
+        var categories = Normalize(choices);
 
         await consents.UpsertAsync(new ConsentRecord
         {
@@ -70,4 +74,8 @@ public sealed class ConsentDecisionService(IConsentStore consents, IDomainConfig
         }, ct);
         return true;
     }
+
+    private static Dictionary<ConsentCategory, bool> Normalize(IReadOnlyDictionary<ConsentCategory, bool> choices) =>
+        Enum.GetValues<ConsentCategory>().ToDictionary(category => category,
+            category => category == ConsentCategory.Necessary || choices.GetValueOrDefault(category));
 }
