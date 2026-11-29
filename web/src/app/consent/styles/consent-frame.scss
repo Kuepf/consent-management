@@ -1,0 +1,14 @@
+.consent-frame {
+  position: relative;
+  border-radius: var(--consent-radius);
+  box-shadow: 0 14px 44px #171d1924, 0 3px 10px #171d1910;
+
+  .consent-frame__edge {
+    overflow: hidden;
+    border: 1px solid #e3e6e1;
+    border-radius: inherit;
+    background: #fffefd;
+
+    > * { border-radius: calc(var(--consent-radius) - 1px); }
+  }
+}

@@ -1,31 +1,87 @@
 @if (visible()) {
-  <section class="banner" role="dialog" aria-labelledby="banner-heading">
-    <h2 id="banner-heading">{{ heading() }}</h2>
-    @if (reason() === 'consent-expired') {
-      <p>We ask you to review your cookie choices every 12 months. Please choose again.</p>
-    }
-    <p>We use necessary cookies to make this site work. With your permission we'd also like to use others.</p>
+  <div class="consent-frame">
+    <div class="consent-frame__edge">
+      <section
+        class="banner"
+        role="dialog"
+        aria-labelledby="banner-heading"
+        [attr.aria-describedby]="reason() === 'consent-expired' ? 'banner-description banner-renewal' : 'banner-description'"
+        [attr.aria-busy]="saving()"
+      >
+        <div class="banner__body">
+        <header class="banner__header">
+          <div class="banner__identity">
+            <span class="banner__icon" aria-hidden="true"></span>
+            <div>
+              <p class="banner__eyebrow">Your privacy, your choice</p>
+              <h2 id="banner-heading">{{ heading() }}</h2>
+            </div>
+          </div>
+          <span class="banner__badge"><span aria-hidden="true"></span>Cookie preferences</span>
+        </header>
 
-    <ul>
-      <li><label><input type="checkbox" checked disabled /> necessary</label></li>
-      @for (category of categories; track category) {
-        <li>
-          <label>
-            <input
-              type="checkbox"
-              [checked]="choices()[category]"
-              (change)="toggle(category, $any($event.target).checked)"
-            />
-            {{ category }}
-          </label>
-        </li>
-      }
-    </ul>
+        <p id="banner-description" class="banner__description">
+          We use essential cookies to keep this site working. You decide whether to allow
+          preferences, statistics and marketing cookies.
+        </p>
+        @if (reason() === 'consent-expired') {
+          <p id="banner-renewal" class="banner__renewal">
+            We ask you to review your cookie choices every 12 months. Please choose again.
+          </p>
+        }
 
-    <div class="actions">
-      <button type="button" (click)="rejectAll()" [disabled]="saving()">Reject all</button>
-      <button type="button" (click)="saveChoices()" [disabled]="saving()">Save choices</button>
-      <button type="button" (click)="acceptAll()" [disabled]="saving()">Accept all</button>
+        <div class="banner__categories" role="group" aria-label="Cookie categories">
+          @for (category of categories; track category.id) {
+            <label class="category" [class.category--necessary]="category.id === 'necessary'">
+              <span class="category__copy">
+                <span class="category__title">
+                  <span class="category__name">{{ category.label }}</span>
+                  @if (category.id === 'necessary') {
+                    <span class="category__required">Always on</span>
+                  }
+                </span>
+                <span class="category__description" [id]="'cookie-description-' + category.id">
+                  {{ category.description }}
+                </span>
+              </span>
+              <span class="toggle">
+                  <input
+                    type="checkbox"
+                    [attr.aria-label]="category.label"
+                    [attr.aria-describedby]="'cookie-description-' + category.id"
+                    [checked]="category.id === 'necessary' || choices()[category.id]"
+                    [disabled]="category.id === 'necessary' || saving()"
+                    (change)="toggle(category.id, $any($event.target).checked)"
+                  />
+                  <span class="toggle__track" aria-hidden="true"></span>
+              </span>
+            </label>
+          }
+        </div>
+
+        @if (error()) {
+          <p class="banner__error" role="alert">{{ error() }}</p>
+        }
+        </div>
+
+        <footer class="banner__footer">
+          <p class="banner__hint">
+            <span class="banner__shield" aria-hidden="true"></span>
+            Necessary cookies always stay on.
+          </p>
+          <div class="banner__actions">
+            <button class="button button--secondary" type="button" (click)="rejectAll()" [disabled]="saving()">
+              Reject all
+            </button>
+            <button class="button button--secondary" type="button" (click)="saveChoices()" [disabled]="saving()">
+              {{ saving() ? 'Saving…' : 'Save choices' }}
+            </button>
+            <button class="button button--primary" type="button" (click)="acceptAll()" [disabled]="saving()">
+              Accept all
+            </button>
+          </div>
+        </footer>
+      </section>
     </div>
-  </section>
+  </div>
 }

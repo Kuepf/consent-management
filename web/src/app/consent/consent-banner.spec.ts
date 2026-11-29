@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { provideMockStore } from '@ngrx/store/testing';
+import { Store } from '@ngrx/store';
 import { ConsentBanner } from './consent-banner';
+import { ConsentActions } from './consent.actions';
 import { BannerReason, ConsentDecision } from './consent.models';
-import { initialState } from './consent.reducer';
+import { ConsentState, initialState } from './consent.reducer';
 
 describe('consent banner explanations', () => {
-  function render(reason: BannerReason): HTMLElement {
+  function render(reason: BannerReason, state: Partial<ConsentState> = {}): HTMLElement {
     const decision: ConsentDecision = {
       showBanner: true,
       reason,
@@ -15,7 +17,7 @@ describe('consent banner explanations', () => {
       imports: [ConsentBanner],
       providers: [
         provideMockStore({
-          initialState: { consent: { ...initialState, status: 'loaded', decision } },
+          initialState: { consent: { ...initialState, status: 'loaded', decision, ...state } },
         }),
       ],
     });
@@ -48,5 +50,35 @@ describe('consent banner explanations', () => {
 
     expect(banner.querySelector('h2')?.textContent).toBe('We use cookies');
     expect(banner.textContent).not.toContain('every 12 months');
+  });
+
+  it('disables the controls and announces a save in progress', () => {
+    const banner = render('no-consent', { saving: true });
+
+    expect(banner.querySelector('[role="dialog"]')?.getAttribute('aria-busy')).toBe('true');
+    const controls = Array.from(banner.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, button'));
+    expect(controls.every((control) => control.disabled)).toBe(true);
+    expect(banner.textContent).toContain('Saving…');
+  });
+
+  it('shows save errors without dismissing the visitor’s choices', () => {
+    const message = 'Could not save your choice. Please try again.';
+    const banner = render('no-consent', { error: message });
+
+    expect(banner.querySelector('[role="alert"]')?.textContent).toBe(message);
+    expect(banner.querySelector<HTMLInputElement>('input[aria-label="Marketing"]')?.disabled).toBe(false);
+  });
+
+  it('saves the native toggle selection including withdrawn categories', () => {
+    const banner = render('no-consent');
+    const dispatch = vi.spyOn(TestBed.inject(Store), 'dispatch');
+
+    banner.querySelector<HTMLInputElement>('input[aria-label="Statistics"]')!.click();
+    const save = Array.from(banner.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Save choices');
+    save!.click();
+
+    expect(dispatch).toHaveBeenCalledWith(ConsentActions.save({
+      categories: { necessary: true, preferences: false, statistics: true, marketing: false },
+    }));
   });
 });
