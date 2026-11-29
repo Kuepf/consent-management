@@ -31,6 +31,8 @@ describe('consent banner explanations', () => {
 
     expect(banner.querySelector('h2')?.textContent).toBe('Please renew your cookie consent');
     expect(banner.textContent).toContain('every 12 months');
+    expect(banner.querySelector('details')!.open).toBe(false);
+    banner.querySelector('summary')!.click();
     const checkboxes = Array.from(banner.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
     expect(checkboxes).toHaveLength(4);
     expect(checkboxes[0].checked).toBe(true);
@@ -73,6 +75,7 @@ describe('consent banner explanations', () => {
     const banner = render('no-consent');
     const dispatch = vi.spyOn(TestBed.inject(Store), 'dispatch');
 
+    banner.querySelector('summary')!.click();
     banner.querySelector<HTMLInputElement>('input[aria-label="Statistics"]')!.click();
     const save = Array.from(banner.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Save choices');
     save!.click();
@@ -80,5 +83,24 @@ describe('consent banner explanations', () => {
     expect(dispatch).toHaveBeenCalledWith(ConsentActions.save({
       categories: { necessary: true, preferences: false, statistics: true, marketing: false },
     }));
+  });
+
+  it('starts collapsed and preserves unsaved choices when collapsed and reopened', () => {
+    const banner = render('no-consent');
+    const details = banner.querySelector('details')!;
+    const summary = banner.querySelector('summary')!;
+    const statistics = banner.querySelector<HTMLInputElement>('input[aria-label="Statistics"]')!;
+    const dispatch = vi.spyOn(TestBed.inject(Store), 'dispatch');
+
+    expect(details.open).toBe(false);
+    expect(banner.querySelectorAll('.banner__actions button')).toHaveLength(3);
+    summary.click();
+    expect(details.open).toBe(true);
+    statistics.click();
+    summary.click();
+    expect(details.open).toBe(false);
+    summary.click();
+    expect(statistics.checked).toBe(true);
+    expect(dispatch).not.toHaveBeenCalled();
   });
 });

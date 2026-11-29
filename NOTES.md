@@ -119,6 +119,23 @@ content body keep the actions visible in short viewports and landscape layouts.
   visible while content scrolls, keyboard focus, and mobile saving followed by
   reload. These responsive checks did not modify development data.
 
+### Compact preferences follow-up
+
+The banner now starts with the category controls collapsed inside a native
+`details`/`summary` accordion. Accept all, Reject all and Save choices stay visible.
+Opening and closing the accordion preserves unsaved selections; it does not save
+consent. The repeated decorative preferences badge was removed. Accordion styles
+are scoped in `styles/consent-preferences.scss`, and the chevron is a separate SVG
+asset. No dependencies or additional interaction JavaScript were added.
+
+All 14 frontend tests and the production build passed without budget warnings.
+Browser checks used intercepted API fixtures for 42 layouts: collapsed and expanded
+states for three banner reasons across seven desktop, tablet, phone and landscape
+viewports. They verified Enter/Space interaction, hidden controls while collapsed,
+preserved choices, saving while collapsed, reload, Accept/Reject all, and retry
+after a failed save. No horizontal overflow or browser page errors occurred.
+Existing development data was untouched.
+
 ## Scope and observations
 
 All three tickets are implemented. SP-1440's visual design is ready for developer
